@@ -1,0 +1,13 @@
+venv/
+.env
+__pycache__/
+*.py[cod]
+db.sqlite3
+media/
+staticfiles/
+.pytest_cache/
+
+db_before_demo_import.sqlite3
+
+.payment_audit_tmp.py
+.url_check_tmp.py

@@ -1,0 +1,477 @@
+
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#080d1a">
+
+    <title>{% block title %}SeatMate | Cinema, Reimagined{% endblock %}</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/site.css' %}">
+
+    <style>
+        /* Mira AI floating assistant */
+        #mira-widget {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            z-index: 10000;
+            font-family: Arial, sans-serif;
+        }
+
+        #mira-toggle {
+            width: 64px;
+            height: 64px;
+            border: none;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #8065ff, #d94bba);
+            color: white;
+            font-size: 27px;
+            box-shadow: 0 5px 25px rgba(112, 80, 255, .4);
+            cursor: pointer;
+            transition: transform .2s;
+        }
+
+        #mira-toggle:hover {
+            transform: scale(1.08);
+        }
+
+        #mira-panel {
+            display: none;
+            position: absolute;
+            right: 0;
+            bottom: 80px;
+            width: 350px;
+            max-width: calc(100vw - 32px);
+            height: 470px;
+            max-height: calc(100vh - 120px);
+            background: #101a2d;
+            border: 1px solid #34425d;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, .4);
+            flex-direction: column;
+        }
+
+        #mira-panel.open {
+            display: flex;
+        }
+
+        .mira-header {
+            background: linear-gradient(110deg, #7058dc, #a34cb9);
+            color: white;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .mira-heading {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mira-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .mira-header small {
+            display: block;
+            opacity: .85;
+            font-size: 11px;
+        }
+
+        #mira-close {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 25px;
+            cursor: pointer;
+        }
+
+        #mira-log {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .mira-message {
+            max-width: 85%;
+            padding: 10px 13px;
+            border-radius: 13px;
+            font-size: 13px;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .mira-bot {
+            align-self: flex-start;
+            background: #24334c;
+            color: #f0f3fa;
+            border-bottom-left-radius: 3px;
+        }
+
+        .mira-user {
+            align-self: flex-end;
+            background: #7058dc;
+            color: white;
+            border-bottom-right-radius: 3px;
+        }
+
+        .mira-ticket {
+            color: #bbaaff;
+            font-size: 13px;
+            margin-top: 5px;
+        }
+
+        .mira-input-area {
+            padding: 12px;
+            border-top: 1px solid #34425d;
+            background: #152138;
+        }
+
+        #mira-form {
+            display: flex;
+            gap: 7px;
+        }
+
+        #mira-message {
+            min-width: 0;
+            flex: 1;
+            border: 1px solid #40506c;
+            background: #0d1728;
+            color: white;
+            border-radius: 9px;
+            padding: 10px;
+            outline: none;
+            font-size: 13px;
+        }
+
+        #mira-message::placeholder {
+            color: #a1aec3;
+        }
+
+        #mira-send, #mira-voice {
+            border: none;
+            border-radius: 9px;
+            padding: 9px 12px;
+            cursor: pointer;
+            color: white;
+        }
+
+        #mira-send {
+            background: #7058dc;
+        }
+
+        #mira-voice {
+            background: #34425d;
+        }
+
+        #mira-send:disabled {
+            opacity: .6;
+            cursor: wait;
+        }
+
+        .mira-note {
+            color: #9eabc1;
+            font-size: 10px;
+            margin: 7px 2px 0;
+        }
+
+        @media (max-width: 480px) {
+            #mira-widget {
+                right: 15px;
+                bottom: 15px;
+            }
+
+            #mira-panel {
+                width: calc(100vw - 30px);
+                height: min(470px, calc(100vh - 110px));
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/">
+                <span class="brand-mark">S</span> SEATMATE
+            </a>
+
+            <button class="navbar-toggler" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#navMain">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navMain">
+                <div class="navbar-nav ms-auto align-items-lg-center">
+
+                    <a class="nav-link" href="/movies/">Explore movies</a>
+
+                    {% if user.is_authenticated %}
+                        <a class="nav-link" href="/booking/history/">My Bookings</a>
+
+                        <form method="post" action="/accounts/logout/" class="d-inline">
+                            {% csrf_token %}
+                            <button class="nav-link nav-logout" type="submit">Logout</button>
+                        </form>
+                    {% else %}
+                        <a class="nav-link" href="/accounts/login/">Login</a>
+                        <a class="nav-link" href="/accounts/signup/">Register</a>
+                    {% endif %}
+
+                    {% if user.is_staff %}
+                        <a class="nav-link" href="/booking/report/">Dashboard</a>
+                    {% endif %}
+
+                    <a class="nav-link" href="/admin/">Admin</a>
+
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container py-4">
+        {% for message in messages %}
+            <div class="alert alert-info">{{ message }}</div>
+        {% endfor %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="text-center py-5">
+        SEATMATE <span>·</span> Your seat. Your story. Your cinema.
+    </footer>
+
+    {% if request.path != '/support/chat/' %}
+    <!-- Mira AI floating assistant -->
+    <div id="mira-widget">
+
+        <div id="mira-panel" role="dialog" aria-label="Mira AI chat">
+
+            <div class="mira-header">
+                <div class="mira-heading">
+                    <div class="mira-avatar">🤖</div>
+                    <div>
+                        <strong>Mira AI</strong>
+                        <small>Your SeatMate Assistant</small>
+                    </div>
+                </div>
+
+                <button id="mira-close" type="button" aria-label="Close chat">
+                    &times;
+                </button>
+            </div>
+
+            <div id="mira-log" aria-live="polite">
+                <div class="mira-message mira-bot">
+                    Hello! 👋 I'm Mira, your SeatMate assistant.
+                    Ask me about bookings, payments, tickets, seats or login.
+                </div>
+            </div>
+
+            <div class="mira-input-area">
+                <form id="mira-form">
+                    {% csrf_token %}
+
+                    <input
+                        type="text"
+                        id="mira-message"
+                        placeholder="Ask Mira anything..."
+                        autocomplete="off"
+                        required
+                    >
+
+                    <button id="mira-send" type="submit">Send</button>
+
+                    <button id="mira-voice" type="button" title="Voice input">
+                        🎙
+                    </button>
+                </form>
+
+                <p class="mira-note">
+                    Voice input requires microphone permission and browser support.
+                </p>
+            </div>
+
+        </div>
+
+        <button id="mira-toggle" type="button"
+                aria-label="Open Mira AI assistant"
+                aria-expanded="false">
+            🤖
+        </button>
+
+    </div>
+    {% endif %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/site.js' %}"></script>
+
+    {% if request.path != '/support/chat/' %}
+    <script>
+        const miraPanel = document.getElementById('mira-panel');
+        const miraToggle = document.getElementById('mira-toggle');
+        const miraClose = document.getElementById('mira-close');
+        const miraLog = document.getElementById('mira-log');
+        const miraForm = document.getElementById('mira-form');
+        const miraInput = document.getElementById('mira-message');
+        const miraSend = document.getElementById('mira-send');
+        const miraVoice = document.getElementById('mira-voice');
+
+        function toggleMira(open) {
+            miraPanel.classList.toggle('open', open);
+            miraToggle.setAttribute('aria-expanded', String(open));
+
+            if (open) miraInput.focus();
+        }
+
+        miraToggle.addEventListener('click', () => {
+            toggleMira(!miraPanel.classList.contains('open'));
+        });
+
+        miraClose.addEventListener('click', () => toggleMira(false));
+
+        function addMiraMessage(type, message) {
+            const bubble = document.createElement('div');
+            bubble.className = 'mira-message mira-' + type;
+            bubble.textContent = message;
+            miraLog.appendChild(bubble);
+            miraLog.scrollTop = miraLog.scrollHeight;
+
+            if (type === 'bot' && 'speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const speech = new SpeechSynthesisUtterance(message);
+
+speech.lang = 'en-IN';
+speech.rate = 1.0;
+speech.pitch = 1.15;
+speech.volume = 1.0;
+
+const voices = window.speechSynthesis.getVoices();
+
+const femaleVoice = voices.find(voice =>
+    /female|zira|heera|priya|neerja/i.test(voice.name)
+);
+
+if (femaleVoice) {
+    speech.voice = femaleVoice;
+} else {
+    const indianVoice = voices.find(voice =>
+        voice.lang.toLowerCase().startsWith('en-in')
+    );
+
+    if (indianVoice) {
+        speech.voice = indianVoice;
+    }
+}
+
+window.speechSynthesis.speak(speech);
+            }
+
+            return bubble;
+        }
+
+        miraForm.addEventListener('submit', async function(event) {
+            event.preventDefault();
+
+            const message = miraInput.value.trim();
+            if (!message) return;
+
+            addMiraMessage('user', message);
+            miraInput.value = '';
+            miraSend.disabled = true;
+
+            try {
+                const csrfToken = miraForm.querySelector(
+                    '[name=csrfmiddlewaretoken]'
+                ).value;
+
+                const response = await fetch('/support/chat/', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken
+                    },
+                    body: JSON.stringify({ message: message })
+                });
+
+                const data = await response.json();
+
+                const bubble = addMiraMessage(
+                    'bot',
+                    data.reply || 'Sorry, I could not process that request.'
+                );
+
+                if (data.ticket_url) {
+                    const link = document.createElement('a');
+                    link.href = data.ticket_url;
+                    link.textContent = 'Create support ticket';
+                    link.className = 'mira-ticket';
+                    link.style.display = 'block';
+                    bubble.appendChild(link);
+                }
+
+            } catch (error) {
+                addMiraMessage(
+                    'bot',
+                    'Sorry, something went wrong. Please try again.'
+                );
+            } finally {
+                miraSend.disabled = false;
+                miraInput.focus();
+            }
+        });
+
+        miraVoice.addEventListener('click', function() {
+            const SpeechRecognition =
+                window.SpeechRecognition || window.webkitSpeechRecognition;
+
+            if (!SpeechRecognition) {
+                alert('Voice recognition is not supported. Please try Chrome.');
+                return;
+            }
+
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'en-IN';
+            recognition.interimResults = false;
+
+            recognition.onresult = function(event) {
+                miraInput.value = event.results[0][0].transcript;
+                miraInput.focus();
+            };
+
+            recognition.onerror = function() {
+                addMiraMessage(
+                    'bot',
+                    'I could not access your microphone. Please check microphone permission.'
+                );
+            };
+
+            recognition.start();
+        });
+    </script>
+    {% endif %}
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,148 @@
+@'
+{% extends 'base/base.html' %}
+
+{% block content %}
+
+<div class="section-heading">
+    <div>
+        <span class="eyebrow">FIND YOUR NEXT FILM</span>
+        <h1>Explore movies</h1>
+        <p class="muted">Search the catalogue and narrow down your perfect show.</p>
+    </div>
+    <div class="match-count">
+        <strong id="match-count">{{ count }}</strong>
+        <span>matching titles</span>
+    </div>
+</div>
+
+<form id="movie-filters" class="filter-panel row g-3 mb-4">
+    <div class="col-md-4">
+        <label>Movie title</label>
+        <input class="form-control" name="q" placeholder="Search titles..." value="{{ request.GET.q }}">
+    </div>
+
+    <div class="col-md-2">
+        <label>Genre</label>
+        <select class="form-select" name="genre">
+            <option value="">All genres</option>
+            {% for x in genres %}
+            <option value="{{ x.id }}" {% if request.GET.genre == x.id|stringformat:'s' %}selected{% endif %}>{{ x.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <label>Language</label>
+        <select class="form-select" name="language">
+            <option value="">All languages</option>
+            {% for x in languages %}
+            <option value="{{ x.id }}" {% if request.GET.language == x.id|stringformat:'s' %}selected{% endif %}>{{ x.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <label>City</label>
+        <input class="form-control" name="city" placeholder="e.g. Delhi" value="{{ request.GET.city }}">
+    </div>
+
+    <div class="col-md-2">
+        <label>Theater</label>
+        <input class="form-control" name="theater" placeholder="Theater name" value="{{ request.GET.theater }}">
+    </div>
+
+    <div class="col-md-2">
+        <label>Minimum rating</label>
+        <select class="form-select" name="rating">
+            <option value="">Any rating</option>
+            {% for r in '12345' %}
+            <option value="{{ r }}" {% if request.GET.rating == r %}selected{% endif %}>{{ r }}+ stars</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <label>Released after</label>
+        <input class="form-control" type="date" name="release_from" value="{{ request.GET.release_from }}">
+    </div>
+
+    <div class="col-md-2">
+        <label>Released before</label>
+        <input class="form-control" type="date" name="release_to" value="{{ request.GET.release_to }}">
+    </div>
+
+    <div class="col-md-2">
+        <label>Show date</label>
+        <input class="form-control" type="date" name="show_date" value="{{ request.GET.show_date }}">
+    </div>
+
+    <div class="col-md-2">
+        <label>Show hour</label>
+        <select class="form-select" name="show_time">
+            <option value="">Any time</option>
+            <option value="10:00">10:00</option>
+            <option value="14:00">14:00</option>
+            <option value="18:00">18:00</option>
+            <option value="20:00">20:00</option>
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <label>Sort by</label>
+        <select class="form-select" name="sort">
+            <option value="newest" {% if request.GET.sort == "newest" or not request.GET.sort %}selected{% endif %}>Newest</option>
+            <option value="rating" {% if request.GET.sort == "rating" %}selected{% endif %}>Top rated</option>
+            <option value="popularity" {% if request.GET.sort == "popularity" %}selected{% endif %}>Popularity</option>
+            <option value="price" {% if request.GET.sort == "price" %}selected{% endif %}>Ticket price</option>
+        </select>
+    </div>
+
+    <div class="col-md-2 d-flex align-items-end">
+        <button class="btn btn-accent w-100">Apply filters</button>
+    </div>
+</form>
+
+<div class="row g-4">
+    {% for m in page_obj %}
+    <div class="col-6 col-md-3">
+        <article class="movie-card">
+            <a class="poster-art" href="{% url 'movie_detail' m.slug %}">
+                {% if m.poster %}
+                <img class="poster-photo" src="{{ m.poster.url }}" alt="{{ m.title }} poster">
+                {% endif %}
+                <span class="poster-title">{{ m.title }}</span>
+                <small>{{ m.certification }} &middot; {{ m.duration_minutes }} min</small>
+            </a>
+
+            <div class="movie-info">
+                <h5>{{ m.title }}</h5>
+                <p>&#9733; {{ m.avg_rating|default:'New' }} <span>{{ m.release_date|date:'Y' }}</span></p>
+                <a href="{% url 'movie_detail' m.slug %}">View details &rarr;</a>
+            </div>
+        </article>
+    </div>
+    {% empty %}
+    <p>No movies match these filters. Try changing your search.</p>
+    {% endfor %}
+</div>
+
+{% if page_obj.has_other_pages %}
+<nav class="pagination-wrap mt-4" aria-label="Movie pages">
+
+    {% if page_obj.has_previous %}
+    <a href="?{{ request.GET.urlencode }}&page=1">First</a>
+    <a href="?{{ request.GET.urlencode }}&page={{ page_obj.previous_page_number }}">&larr; Previous</a>
+    {% endif %}
+
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+
+    {% if page_obj.has_next %}
+    <a href="?{{ request.GET.urlencode }}&page={{ page_obj.next_page_number }}">Next &rarr;</a>
+    <a href="?{{ request.GET.urlencode }}&page={{ page_obj.paginator.num_pages }}">Last</a>
+    {% endif %}
+
+</nav>
+{% endif %}
+
+{% endblock %}
+'@ | Set-Content -Path .\templates\movies\list.html -Encoding utf8
