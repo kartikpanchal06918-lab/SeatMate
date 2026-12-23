@@ -107,8 +107,11 @@
     <div class="col-6 col-md-3">
         <article class="movie-card">
             <a class="poster-art" href="{% url 'movie_detail' m.slug %}">
-                {% if m.poster %}
-                <img class="poster-photo" src="{{ m.poster.url }}" alt="{{ m.title }} poster">
+                {% if m.poster_url %}
+<img class="poster-photo" src="{{ m.poster_url }}" alt="{{ m.title }} poster" loading="lazy">
+{% elif m.poster %}
+<img class="poster-photo" src="{{ m.poster.url }}" alt="{{ m.title }} poster" loading="lazy">
+{% endif %}
                 {% endif %}
                 <span class="poster-title">{{ m.title }}</span>
                 <small>{{ m.certification }} &middot; {{ m.duration_minutes }} min</small>

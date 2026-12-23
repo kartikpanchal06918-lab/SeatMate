@@ -6,7 +6,6 @@ import urllib.request
 from urllib.error import HTTPError, URLError
 
 from django.conf import settings
-from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand, CommandError
 
 from movies.models import Movie
@@ -21,20 +20,22 @@ def normalize_title(title):
 
 
 class Command(BaseCommand):
-    help = "Fetch and save missing movie posters from TMDB."
+    help = "Fetch and save remote movie poster URLs from TMDB."
 
     def handle(self, *args, **options):
-        api_key = getattr(settings, "TMDB_API_KEY", None)
+        api_key = getattr(settings, "TMDB_API_KEY", "")
 
         if not api_key:
             raise CommandError("TMDB_API_KEY is missing from Django settings.")
 
-        movies = Movie.objects.filter(poster="")
+        movies = Movie.objects.filter(is_active=True).filter(
+            poster_url=""
+        )
 
         if not movies.exists():
-            self.stdout.write(self.style.WARNING(
-                "No movies with missing posters were found."
-            ))
+            self.stdout.write(
+                self.style.WARNING("No movies need TMDB poster URLs.")
+            )
             return
 
         success = 0
@@ -71,57 +72,30 @@ class Command(BaseCommand):
                     None
                 )
 
-                if not match:
-                    self.stdout.write(self.style.WARNING(
-                        f"No exact TMDB match found: {movie.title}"
-                    ))
+                if not match or not match.get("poster_path"):
+                    self.stdout.write(
+                        self.style.WARNING(f"No poster found: {movie.title}")
+                    )
                     skipped += 1
                     continue
 
-                poster_path = match.get("poster_path")
-
-                if not poster_path:
-                    self.stdout.write(self.style.WARNING(
-                        f"TMDB has no poster for: {movie.title}"
-                    ))
-                    skipped += 1
-                    continue
-
-                image_url = TMDB_IMAGE_BASE + poster_path
-                image_request = urllib.request.Request(
-                    image_url,
-                    headers={"User-Agent": "SeatMate/1.0"}
+                movie.poster_url = (
+                    TMDB_IMAGE_BASE + match["poster_path"]
                 )
+                movie.save(update_fields=["poster_url"])
 
-                with urllib.request.urlopen(
-                    image_request, timeout=30
-                ) as response:
-                    image_data = response.read()
-
-                filename = f"tmdb_{movie.pk}.jpg"
-
-                movie.poster.save(
-                    filename,
-                    ContentFile(image_data),
-                    save=True
+                self.stdout.write(
+                    self.style.SUCCESS(f"Poster URL saved: {movie.title}")
                 )
-
-                self.stdout.write(self.style.SUCCESS(
-                    f"Poster saved: {movie.title}"
-                ))
                 success += 1
 
             except (HTTPError, URLError, TimeoutError, ValueError) as error:
-                self.stdout.write(self.style.ERROR(
-                    f"Failed: {movie.title} — {error}"
-                ))
+                self.stdout.write(
+                    self.style.ERROR(f"Failed: {movie.title} - {error}")
+                )
                 skipped += 1
 
         self.stdout.write("\n------------------------------")
-        self.stdout.write(self.style.SUCCESS(
-            f"Posters downloaded: {success}"
-        ))
-        self.stdout.write(self.style.WARNING(
-            f"Skipped or failed: {skipped}"
-        ))
+        self.stdout.write(self.style.SUCCESS(f"URLs saved: {success}"))
+        self.stdout.write(self.style.WARNING(f"Skipped or failed: {skipped}"))
         self.stdout.write("------------------------------")
